@@ -199,6 +199,7 @@ Built in: `AUTH` (RACF-compatible: send `X-RACF-User: IBMUSER`), `VERIFY-CSRF-TO
 <td>{{ USER-NAME }}</td>   <!-- escaped -->
 {!! ROWS !!}               <!-- raw -->
 @csrf
+@livewireScripts           <!-- F3 exit, F7/F8 scroll, F12 cancel -->
 ```
 
 ### Errors
@@ -347,9 +348,9 @@ Laravel for COBOL is currently in **early development**. While some features are
 | `@foreach`, `@if`                | 🤖 Agent assigned      |
 | `make:model`                     | 🤖 Agent assigned      |
 | Queues (as JCL batch jobs)       | 🗓️ Planned             |
-| Livewire for 3270 terminals      | 💭 Under consideration |
+| Livewire for 3270 terminals      | ✅ Shipped, press F3   |
 | IBM i (AS/400) support           | 🗓️ Next batch window   |
-| Livewire for 5250 terminals      | 💭 Press F5 to refresh |
+| Livewire for 5250 terminals      | ✅ Shipped, press F5   |
 | Understanding the codebase       | 🚫 Not on the roadmap  |
 
 ## Agentic development
