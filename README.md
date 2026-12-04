@@ -244,6 +244,8 @@ Laravel for COBOL is currently in **early development**. While some features are
 | Queues (as JCL batch jobs)       | 🗓️ Planned             |
 | Authentication & authorization   | 🗓️ Planned             |
 | Livewire for 3270 terminals      | 💭 Under consideration |
+| IBM i (AS/400) support           | 🗓️ Next batch window   |
+| Livewire for 5250 terminals      | 💭 Press F5 to refresh |
 | Understanding the codebase       | 🚫 Not on the roadmap  |
 
 ## Agentic development
