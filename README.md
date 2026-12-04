@@ -219,6 +219,7 @@ Built in: `AUTH` (RACF-compatible: send `X-RACF-User: IBMUSER`), `VERIFY-CSRF-TO
 ./cobtisan route:list
 ./cobtisan make:controller POST     # 58 lines. You're welcome.
 ./cobtisan make:middleware LOG-REQUEST
+./cobtisan make:model INVOICE -m    # model, copybooks, migration. Cheaper than SAP.
 ./cobtisan migrate:fresh --seed     # IEFBR14 says hello
 ./cobtisan test
 ./cobtisan lint                     # fails past column 72
@@ -346,7 +347,7 @@ Laravel for COBOL is currently in **early development**. While some features are
 | RACF-compatible authentication   | ✅ Shipped, loosely   |
 | Eloquent ORM (DB2 driver)        | 🤖 Agent assigned      |
 | `@foreach`, `@if`                | 🤖 Agent assigned      |
-| `make:model`                     | 🤖 Agent assigned      |
+| `make:model`                     | ✅ Shipped             |
 | Queues (as JCL batch jobs)       | 🗓️ Planned             |
 | Livewire for 3270 terminals      | ✅ Shipped, press F3   |
 | IBM i (AS/400) support           | 🗓️ Next batch window   |
