@@ -27,7 +27,7 @@
 
 <table>
 <tr><th></th><th>Laravel for COBOL</th><th>Laravel (PHP)</th></tr>
-<tr><td>Requests / sec</td><td>80</td><td>137</td></tr>
+<tr><td>Requests / sec</td><td>~100</td><td>137</td></tr>
 <tr><td>p99 latency</td><td>🏆 <b>~250 ms</b></td><td>~700 ms</td></tr>
 <tr><td>Lines of code per endpoint</td><td>🏆 <b>188</b></td><td>1</td></tr>
 </table>
@@ -199,6 +199,7 @@ Built in: `AUTH` (RACF-compatible: send `X-RACF-User: IBMUSER`), `VERIFY-CSRF-TO
 <td>{{ USER-NAME }}</td>   <!-- escaped -->
 {!! ROWS !!}               <!-- raw -->
 @csrf
+@livewireScripts           <!-- F3 exit, F7/F8 scroll, F12 cancel -->
 ```
 
 ### Errors
@@ -218,6 +219,7 @@ Built in: `AUTH` (RACF-compatible: send `X-RACF-User: IBMUSER`), `VERIFY-CSRF-TO
 ./cobtisan route:list
 ./cobtisan make:controller POST     # 58 lines. You're welcome.
 ./cobtisan make:middleware LOG-REQUEST
+./cobtisan make:model INVOICE -m    # model, copybooks, migration. Cheaper than SAP.
 ./cobtisan migrate:fresh --seed     # IEFBR14 says hello
 ./cobtisan test
 ./cobtisan lint                     # fails past column 72
@@ -322,7 +324,7 @@ Since the mainframe is still with sales, we did the next best thing: we gave bot
 
 | Endpoint            | Laravel for COBOL | Laravel (PHP) |
 | ------------------- | ----------------: | ------------: |
-| `GET /users/1`      | 80 req/s          | 137 req/s     |
+| `GET /users/1`      | ~100 req/s        | 137 req/s     |
 | `GET /api/users/1`  | 137 req/s         | 158 req/s     |
 | p99 latency         | **~195–300 ms**   | ~570–790 ms   |
 | Lines of code       | 188               | 1             |
@@ -345,9 +347,11 @@ Laravel for COBOL is currently in **early development**. While some features are
 | RACF-compatible authentication   | ✅ Shipped, loosely   |
 | Eloquent ORM (DB2 driver)        | 🤖 Agent assigned      |
 | `@foreach`, `@if`                | 🤖 Agent assigned      |
-| `make:model`                     | 🤖 Agent assigned      |
+| `make:model`                     | ✅ Shipped             |
 | Queues (as JCL batch jobs)       | 🗓️ Planned             |
-| Livewire for 3270 terminals      | 💭 Under consideration |
+| Livewire for 3270 terminals      | ✅ Shipped, press F3   |
+| IBM i (AS/400) support           | 🗓️ Next batch window   |
+| Livewire for 5250 terminals      | ✅ Shipped, press F5   |
 | Understanding the codebase       | 🚫 Not on the roadmap  |
 
 ## Agentic development
