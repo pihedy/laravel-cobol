@@ -2,6 +2,8 @@
       *>   {{ KEY }}     escaped output
       *>   {!! KEY !!}   raw output
       *>   @csrf         the hidden _token field
+      *>   @livewireScripts   PF keys: F3 exit, F7/F8 scroll,
+      *>                      F12 cancel. F5 is your browser.
       *> resources/views/users/show.blade.html  <-  'users.show'
        IDENTIFICATION DIVISION.
        PROGRAM-ID. VIEW-COMPILE.
@@ -86,6 +88,10 @@
            IF FUNCTION TRIM(WS-LINE) = '@csrf'
                PERFORM EMIT-CSRF
                PERFORM APPEND-NEWLINE
+               EXIT PARAGRAPH
+           END-IF
+           IF FUNCTION TRIM(WS-LINE) = '@livewireScripts'
+               PERFORM EMIT-LIVEWIRE
                EXIT PARAGRAPH
            END-IF
            PERFORM VARYING WS-LEN FROM 1000 BY -1
@@ -182,6 +188,49 @@
                   INTO WS-BUF
            END-STRING
            PERFORM APPEND-BUF.
+
+      *> Livewire for 3270 and 5250 terminals. The server pushes
+      *> nothing; the user presses a key. Very enterprise.
+       EMIT-LIVEWIRE.
+           MOVE '<script>' TO WS-BUF
+           PERFORM APPEND-JS-LINE
+           MOVE '/* Livewire for 3270 and 5250 terminals. */'
+               TO WS-BUF
+           PERFORM APPEND-JS-LINE
+           MOVE '/* F5 refreshes. Your browser shipped it. */'
+               TO WS-BUF
+           PERFORM APPEND-JS-LINE
+           MOVE 'addEventListener("keydown", function (e) {'
+               TO WS-BUF
+           PERFORM APPEND-JS-LINE
+           MOVE '  var x = document.querySelector("[data-pf=exit]");'
+               TO WS-BUF
+           PERFORM APPEND-JS-LINE
+           MOVE '  var pf = {' TO WS-BUF
+           PERFORM APPEND-JS-LINE
+           MOVE '    F3: function () { if (x) location = x.href; },'
+               TO WS-BUF
+           PERFORM APPEND-JS-LINE
+           MOVE '    F7: function () { scrollBy(0, -innerHeight); },'
+               TO WS-BUF
+           PERFORM APPEND-JS-LINE
+           MOVE '    F8: function () { scrollBy(0, innerHeight); },'
+               TO WS-BUF
+           PERFORM APPEND-JS-LINE
+           MOVE '    F12: function () { history.back(); }' TO WS-BUF
+           PERFORM APPEND-JS-LINE
+           MOVE '  }[e.key];' TO WS-BUF
+           PERFORM APPEND-JS-LINE
+           MOVE '  if (pf) { e.preventDefault(); pf(); }' TO WS-BUF
+           PERFORM APPEND-JS-LINE
+           MOVE '});' TO WS-BUF
+           PERFORM APPEND-JS-LINE
+           MOVE '</script>' TO WS-BUF
+           PERFORM APPEND-JS-LINE.
+
+       APPEND-JS-LINE.
+           PERFORM APPEND-BUF
+           PERFORM APPEND-NEWLINE.
 
        APPEND-CHAR.
            IF WS-OUT-LEN < WS-CAP
