@@ -27,7 +27,7 @@
 
 <table>
 <tr><th></th><th>Laravel for COBOL</th><th>Laravel (PHP)</th></tr>
-<tr><td>Requests / sec</td><td>80</td><td>137</td></tr>
+<tr><td>Requests / sec</td><td>~100</td><td>137</td></tr>
 <tr><td>p99 latency</td><td>🏆 <b>~250 ms</b></td><td>~700 ms</td></tr>
 <tr><td>Lines of code per endpoint</td><td>🏆 <b>188</b></td><td>1</td></tr>
 </table>
@@ -322,7 +322,7 @@ Since the mainframe is still with sales, we did the next best thing: we gave bot
 
 | Endpoint            | Laravel for COBOL | Laravel (PHP) |
 | ------------------- | ----------------: | ------------: |
-| `GET /users/1`      | 80 req/s          | 137 req/s     |
+| `GET /users/1`      | ~100 req/s        | 137 req/s     |
 | `GET /api/users/1`  | 137 req/s         | 158 req/s     |
 | p99 latency         | **~195–300 ms**   | ~570–790 ms   |
 | Lines of code       | 188               | 1             |
