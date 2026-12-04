@@ -24,18 +24,19 @@
        01  WS-VIEW                    PIC X(100).
        01  WS-PATH                    PIC X(200).
        01  WS-LINE                    PIC X(1004).
-       01  WS-LEN                     PIC 9(4).
-       01  WS-I                       PIC 9(4).
-       01  WS-J                       PIC 9(4).
-       01  WS-K                       PIC 9(2).
+       01  WS-LEN                     PIC S9(9) COMP-5.
+       01  WS-I                       PIC S9(9) COMP-5.
+       01  WS-J                       PIC S9(9) COMP-5.
+       01  WS-K                       PIC S9(9) COMP-5.
        01  WS-KEY                     PIC X(30).
        01  WS-ESCAPE                  PIC X.
-       01  WS-VAL-LEN                 PIC 9(5).
-       01  WS-C                       PIC 9(5).
-       01  WS-CAP                     PIC 9(6).
+       01  WS-VAL-LEN                 PIC S9(9) COMP-5.
+       01  WS-C                       PIC S9(9) COMP-5.
+       01  WS-CAP                     PIC S9(9) COMP-5.
+       01  WS-OUT-LEN                 PIC S9(9) COMP-5.
        01  WS-APP-KEY                 PIC X(100).
        01  WS-BUF                     PIC X(200).
-       01  WS-BUF-LEN                 PIC 9(5).
+       01  WS-BUF-LEN                 PIC S9(9) COMP-5.
 
        LINKAGE SECTION.
        01  LK-VIEW                    PIC X ANY LENGTH.
@@ -47,7 +48,7 @@
                                 LK-OUT LK-OUT-LEN.
        MAIN-LINE.
            MOVE FUNCTION LENGTH(LK-OUT) TO WS-CAP
-           MOVE 0 TO LK-OUT-LEN
+           MOVE 0 TO WS-OUT-LEN
            MOVE LK-VIEW TO WS-VIEW
            INSPECT WS-VIEW REPLACING ALL '.' BY '/'
            MOVE SPACES TO WS-PATH
@@ -65,6 +66,7 @@
                       INTO WS-BUF
                END-STRING
                PERFORM APPEND-BUF
+               MOVE WS-OUT-LEN TO LK-OUT-LEN
                GOBACK
            END-IF
 
@@ -76,6 +78,7 @@
                END-READ
            END-PERFORM
            CLOSE VIEW-FILE
+           MOVE WS-OUT-LEN TO LK-OUT-LEN
            GOBACK.
 
        COMPILE-LINE.
@@ -145,10 +148,10 @@
                     FUNCTION TRIM(VD-VALUE(WS-K) TRAILING))
                TO WS-VAL-LEN
            IF WS-ESCAPE = 'N'
-               IF LK-OUT-LEN + WS-VAL-LEN <= WS-CAP
+               IF WS-OUT-LEN + WS-VAL-LEN <= WS-CAP
                    MOVE VD-VALUE(WS-K)(1:WS-VAL-LEN)
-                       TO LK-OUT(LK-OUT-LEN + 1:WS-VAL-LEN)
-                   ADD WS-VAL-LEN TO LK-OUT-LEN
+                       TO LK-OUT(WS-OUT-LEN + 1:WS-VAL-LEN)
+                   ADD WS-VAL-LEN TO WS-OUT-LEN
                END-IF
                EXIT PARAGRAPH
            END-IF
@@ -181,15 +184,15 @@
            PERFORM APPEND-BUF.
 
        APPEND-CHAR.
-           IF LK-OUT-LEN < WS-CAP
-               ADD 1 TO LK-OUT-LEN
-               MOVE WS-LINE(WS-I:1) TO LK-OUT(LK-OUT-LEN:1)
+           IF WS-OUT-LEN < WS-CAP
+               ADD 1 TO WS-OUT-LEN
+               MOVE WS-LINE(WS-I:1) TO LK-OUT(WS-OUT-LEN:1)
            END-IF.
 
        APPEND-NEWLINE.
-           IF LK-OUT-LEN < WS-CAP
-               ADD 1 TO LK-OUT-LEN
-               MOVE X'0A' TO LK-OUT(LK-OUT-LEN:1)
+           IF WS-OUT-LEN < WS-CAP
+               ADD 1 TO WS-OUT-LEN
+               MOVE X'0A' TO LK-OUT(WS-OUT-LEN:1)
            END-IF.
 
        APPEND-BUF.
@@ -198,8 +201,8 @@
            PERFORM APPEND-BUF-N.
 
        APPEND-BUF-N.
-           IF LK-OUT-LEN + WS-BUF-LEN <= WS-CAP
+           IF WS-OUT-LEN + WS-BUF-LEN <= WS-CAP
                MOVE WS-BUF(1:WS-BUF-LEN)
-                   TO LK-OUT(LK-OUT-LEN + 1:WS-BUF-LEN)
-               ADD WS-BUF-LEN TO LK-OUT-LEN
+                   TO LK-OUT(WS-OUT-LEN + 1:WS-BUF-LEN)
+               ADD WS-BUF-LEN TO WS-OUT-LEN
            END-IF.
