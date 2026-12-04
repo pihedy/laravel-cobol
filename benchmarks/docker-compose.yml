@@ -1,0 +1,30 @@
+# Laravel for COBOL vs. Laravel (PHP), same hardware budget.
+# 1 vCPU and 1 GB RAM each: roughly a $5 VPS.
+# Run with: ./cobtisan benchmark
+name: laravel-cobol-benchmark
+
+services:
+  cobol:
+    build:
+      context: ..
+      dockerfile: benchmarks/cobol/Dockerfile
+    cpus: 1
+    mem_limit: 1g
+
+  laravel:
+    build: ./laravel
+    cpus: 1
+    mem_limit: 1g
+
+  bench:
+    build: ./bench
+    depends_on:
+      - cobol
+      - laravel
+    environment:
+      - N=${N:-2000}
+      - C=${C:-10}
+    volumes:
+      - .:/bench
+      - ../app:/app-src:ro
+    command: ["bash", "/bench/run.sh"]

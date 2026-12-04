@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ USER-NAME }} - Laravel for COBOL</title>
+<style>
+  body { background:#000; color:#33ff66; font:16px/1.5 "IBM Plex Mono", Consolas, monospace; margin:0; padding:2rem; }
+  .screen { max-width:80ch; margin:0 auto; border:2px solid #1f7a3a; padding:1.5rem 2rem; box-shadow:0 0 24px #0f3d1d inset; }
+  pre { margin:0; }
+  .hi { color:#fff; }
+  .dim { color:#1f9a45; }
+  a { color:#7fffd4; }
+</style>
+</head>
+<body>
+<div class="screen">
+<pre>
+<span class="hi">BROWSE   USERS.DAT                          RECORD {{ USER-ID }}</span>
+ ------------------------------------------------------------------
+ 01  USER-RECORD.
+     05  USER-ID            PIC 9(9).     <span class="hi">{{ USER-ID }}</span>
+     05  USER-NAME          PIC X(60).    <span class="hi">{{ USER-NAME }}</span>
+     05  USER-EMAIL         PIC X(120).   <span class="hi">{{ USER-EMAIL }}</span>
+     05  USER-CREATED-AT    PIC X(26).    <span class="hi">{{ USER-CREATED-AT }}</span>
+ ------------------------------------------------------------------
+ <span class="dim">Also available as JSON: GET /api/users/{{ USER-ID }} (needs X-RACF-User)</span>
+
+ PF3=<a href="/users">EXIT</a>
+</pre>
+</div>
+</body>
+</html>

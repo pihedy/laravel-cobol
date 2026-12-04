@@ -1,0 +1,7 @@
+.git
+build
+.env
+database/data/*
+storage/logs/*
+storage/framework/testing/*
+benchmarks/RESULTS.md

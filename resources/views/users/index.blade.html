@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>USERS - Laravel for COBOL</title>
+<style>
+  body { background:#000; color:#33ff66; font:16px/1.5 "IBM Plex Mono", Consolas, monospace; margin:0; padding:2rem; }
+  .screen { max-width:90ch; margin:0 auto; border:2px solid #1f7a3a; padding:1.5rem 2rem; box-shadow:0 0 24px #0f3d1d inset; }
+  h1 { font-size:1rem; color:#fff; margin:0 0 1rem; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { text-align:left; padding:0.2rem 1rem 0.2rem 0; }
+  th { color:#fff; border-bottom:1px dashed #1f7a3a; }
+  a { color:#7fffd4; }
+  input { background:#000; color:#33ff66; border:none; border-bottom:1px solid #33ff66; font:inherit; width:28ch; }
+  button { background:#33ff66; color:#000; border:0; font:inherit; padding:0 1ch; cursor:pointer; }
+  .dim { color:#1f9a45; }
+  form { margin-top:1.5rem; }
+</style>
+</head>
+<body>
+<div class="screen">
+<h1>DSLIST - USERS.DAT                               ROW 1 OF {{ COUNT }}</h1>
+<table>
+<tr><th>ID</th><th>NAME</th><th>EMAIL</th><th>CREATED</th></tr>
+{!! ROWS !!}
+</table>
+
+<form method="POST" action="/users">
+@csrf
+<p>NAME&nbsp;&nbsp;===> <input name="name" maxlength="60" autocomplete="off"></p>
+<p>EMAIL&nbsp;===> <input name="email" maxlength="120" autocomplete="off"></p>
+<p><button type="submit">ENTER</button> <span class="dim">WRITE USERS-FILE-REC</span></p>
+</form>
+
+<p class="dim">PF3=<a href="/">EXIT</a></p>
+</div>
+</body>
+</html>

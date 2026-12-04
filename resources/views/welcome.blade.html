@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ APP-NAME }}</title>
+<style>
+  body { background:#000; color:#33ff66; font:16px/1.5 "IBM Plex Mono", Consolas, monospace; margin:0; padding:2rem; }
+  .screen { max-width:80ch; margin:0 auto; border:2px solid #1f7a3a; padding:1.5rem 2rem; box-shadow:0 0 24px #0f3d1d inset; }
+  pre { margin:0; color:#33ff66; text-shadow:0 0 6px #1aff55; }
+  a { color:#7fffd4; }
+  .dim { color:#1f9a45; }
+  .hi { color:#fff; }
+  .cursor { display:inline-block; width:0.6em; background:#33ff66; animation:blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+</style>
+</head>
+<body>
+<div class="screen">
+<pre>
+ ██╗      █████╗ ██████╗  █████╗ ██╗   ██╗███████╗██╗
+ ██║     ██╔══██╗██╔══██╗██╔══██╗██║   ██║██╔════╝██║
+ ██║     ███████║██████╔╝███████║██║   ██║█████╗  ██║
+ ██║     ██╔══██║██╔══██╗██╔══██║╚██╗ ██╔╝██╔══╝  ██║
+ ███████╗██║  ██║██║  ██║██║  ██║ ╚████╔╝ ███████╗███████╗
+ ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝  ╚═══╝  ╚══════╝╚══════╝
+            ─────────  f o r   C O B O L  ─────────
+</pre>
+<pre>
+<span class="hi">{{ APP-NAME }}</span>                          <span class="dim">{{ TIME }}</span>
+ ------------------------------------------------------------------
+  OPTION ===> <span class="cursor">&nbsp;</span>
+
+   1  <a href="/users">USERS</a>         Browse the USERS dataset (Eloquent, VSAM driver)
+   2  <a href="/users/1">USER 1</a>        Route parameters, live from {id}
+   3  <a href="/users/abc">USER ABC</a>      Trigger a S0C7 on purpose
+   4  <a href="/nope">NOPE</a>          A 404, mainframe edition
+   5  <a href="/api/users">API</a>           JSON, RACF-protected (X-RACF-User: IBMUSER)
+
+ ------------------------------------------------------------------
+ <span class="dim">Routes live in routes/WEB.cbl. Controllers in app/Http/Controllers.</span>
+ <span class="dim">This page is resources/views/welcome.blade.html.</span>
+
+ PF3=EXIT   PF7=UP   PF8=DOWN   PF12=CANCEL   ENTER=SHIP CONFIDENTLY
+</pre>
+</div>
+</body>
+</html>

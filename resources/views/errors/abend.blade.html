@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ STATUS }} | {{ TITLE }}</title>
+<style>
+  body { background:#000; color:#ff5555; font:16px/1.5 "IBM Plex Mono", Consolas, monospace; margin:0; padding:2rem; }
+  .screen { max-width:90ch; margin:0 auto; border:2px solid #7a1f1f; padding:1.5rem 2rem; box-shadow:0 0 24px #3d0f0f inset; }
+  h1 { color:#fff; font-size:1.4rem; margin:0; }
+  .code { color:#ffb000; }
+  .msg { color:#fff; margin:1rem 0; }
+  .hint { color:#33ff66; border-left:3px solid #33ff66; padding-left:1rem; margin:1rem 0; }
+  pre { color:#ffb000; background:#110000; padding:1rem; overflow-x:auto; }
+  .dim { color:#a04040; }
+  a { color:#7fffd4; }
+</style>
+</head>
+<body>
+<div class="screen">
+<h1>{{ STATUS }} &middot; ABEND <span class="code">{{ CODE }}</span> &middot; {{ TITLE }}</h1>
+<p class="msg">{{ MSGID }} {{ MESSAGE }}</p>
+<div class="hint">Possible solution: {{ HINT }}</div>
+<p class="dim">STORAGE DUMP (ASCII. EBCDIC was not available in this container. We apologize.)</p>
+<pre>{{ DUMP }}</pre>
+<p class="dim">IEA995I SYMPTOM DUMP OUTPUT. Laravel for COBOL. Ship confidently. Understand optionally.</p>
+<p><a href="/">PF3=EXIT</a></p>
+</div>
+</body>
+</html>
