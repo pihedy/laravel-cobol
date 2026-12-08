@@ -126,6 +126,77 @@ cmd_migrate() {
     return 0
 }
 
+queue_dir() { local d; d="$(dotenv QUEUE_DIRECTORY)"; printf '%s' "${d:-storage/queue}"; }
+
+until_batch_window() {  # time left until 02:00, mainframe time
+    local now target m
+    now=$(date +%s)
+    target=$(date -d 'today 02:00' +%s)
+    [ "$target" -le "$now" ] && target=$(date -d 'tomorrow 02:00' +%s)
+    m=$(( (target - now + 59) / 60 ))
+    printf '%dh %02dm' $((m / 60)) $((m % 60))
+}
+
+cmd_queue_work() {  # cmd_queue_work [--batch-window]
+    local flag="${1:-}" dir f
+    dir="$(queue_dir)"
+    case "$flag" in
+        "") ;;
+        --batch-window)
+            local h=$((10#$(date +%H)))
+            if [ $h -lt 2 ] || [ $h -ge 4 ]; then
+                info "The batch window opens at 02:00. It is $(date +%H:%M). Come back in $(until_batch_window)."
+                printf "  ${D}Or drop --batch-window and run it now, like a startup.${N}\n\n"
+                return 0
+            fi ;;
+        *) fail "Unknown option [$flag]. Try --batch-window." ;;
+    esac
+
+    local jobs=()
+    for f in "$dir"/*.jcl; do [ -f "$f" ] && jobs+=("$f"); done
+    if [ ${#jobs[@]} -eq 0 ]; then
+        info "No jobs on the queue. The initiators are napping."
+        return 0
+    fi
+
+    info "Processing ${#jobs[@]} job(s) from the [jes2] queue."
+    local ok=0 failed=0
+    for f in "${jobs[@]}"; do
+        local name pgm sysin out rc=0 num jid
+        name="$(sed -n '1s#^//\([^ ]*\) .*#\1#p' "$f")"
+        pgm="$(sed -n 's#.*EXEC PGM=\([A-Z0-9@$-]*\).*#\1#p' "$f" | head -1)"
+        sysin="$(sed -n '/ DD \*/,/^\/\*/{/ DD \*/d;/^\/\*/d;p;}' "$f")"
+        num=$(( $(cat "$dir/.jes2" 2>/dev/null || echo 0) + 1 ))
+        echo "$num" > "$dir/.jes2"
+        jid="JOB$(printf '%05d' "$num")"
+
+        printf "  ${D}%s${N}  \$HASP100 %-8s ON INTRDR\n" "$jid" "$name"
+        printf "  ${D}%s${N}  \$HASP373 %-8s STARTED - INIT 1 - CLASS A\n" "$jid" "$name"
+        out="$(SYSIN="$sysin" cobcrun "$pgm" 2>&1)" || rc=$?
+        [ -n "$out" ] && printf '%s\n' "$out" | sed "s/^/            ${D}|${N} /"
+        if [ $rc -eq 0 ]; then
+            printf "  ${D}%s${N}  IEF142I %-8s STEP1 - STEP WAS EXECUTED - ${G}COND CODE 0000${N}\n" "$jid" "$name"
+            rm -f "$f"
+            ok=$((ok + 1))
+        else
+            if printf '%s' "$out" | grep -qi 'not found'; then
+                printf "  ${D}%s${N}  IEF450I %-8s STEP1 - ${R}ABEND=S806 U0000 REASON=00000004${N}\n" "$jid" "$name"
+            else
+                printf "  ${D}%s${N}  IEF142I %-8s STEP1 - STEP WAS EXECUTED - ${R}COND CODE %04d${N}\n" "$jid" "$name" "$rc"
+            fi
+            mkdir -p "$dir/held"
+            mv "$f" "$dir/held/"
+            failed=$((failed + 1))
+        fi
+        printf "  ${D}%s${N}  \$HASP395 %-8s ENDED\n\n" "$jid" "$name"
+    done
+
+    if [ $failed -gt 0 ]; then
+        printf "  ${R}%d job(s) failed and were held in %s/held.${N} ${D}JES2 calls it the HELD queue. Laravel calls it failed_jobs.${N}\n\n" "$failed" "$dir"
+    fi
+    printf "  ${G}%d job(s) processed. RC=%s${N}\n\n" "$ok" "$([ $failed -gt 0 ] && echo 04 || echo 00)"
+}
+
 cmd_fresh() {
     local dir; dir="$(db_dir)"
     info "Dropping all datasets. IEFBR14 says hello."
@@ -213,6 +284,8 @@ cmd_lint() {
 
 cmd_test() {
     export DB_DATABASE=storage/framework/testing
+    export QUEUE_DIRECTORY=storage/framework/testing/queue
+    rm -rf "$QUEUE_DIRECTORY"
     cmd_build >/dev/null
     cmd_fresh --seed >/dev/null
     set +e +o pipefail
@@ -231,7 +304,9 @@ cmd_about() {
     dots "Compiler" "$(cobc --version | head -1)"
     dots "Web Server" "$(lighttpd -v 2>&1 | head -1 | cut -d' ' -f1)"
     dots "Database" "$(dotenv DB_CONNECTION) ($(db_dir))"
+    dots "Queue" "jes2 ($(queue_dir), $(find "$(queue_dir)" -maxdepth 1 -name '*.jcl' 2>/dev/null | wc -l) job(s) waiting)"
     dots "Mainframe" "Not detected. Pretending."
+    dots "IBM i (AS/400)" "Next batch window (T-minus $(until_batch_window))"
     dots "Understanding" "Optional"
     echo
 }
@@ -239,7 +314,7 @@ cmd_about() {
 cmd_list() {
     cat <<EOF
 
-  ${B}Laravel for COBOL${N} ${G}v0.2.0${N}
+  ${B}Laravel for COBOL${N} ${G}v0.3.0${N}
 
   ${Y}Usage:${N}
     ./cobtisan <command> [arguments]
@@ -263,6 +338,8 @@ cmd_list() {
   ${Y}migrate${N}
     ${G}migrate${N}             Run the database migrations [--seed]
     ${G}migrate:fresh${N}       Drop all datasets and re-run all migrations [--seed]
+  ${Y}queue${N}
+    ${G}queue:work${N}          Submit the queued JCL jobs to JES2 [--batch-window]
   ${Y}route${N}
     ${G}route:list${N}          List all registered routes
 
@@ -274,6 +351,7 @@ case "${1:-list}" in
     migrate)          cmd_migrate "${2:-}" ;;
     migrate:fresh)    cmd_fresh "${2:-}" ;;
     db:seed)          cmd_seed ;;
+    queue:work)       cmd_queue_work "${2:-}" ;;
     route:list)       cobcrun ROUTE-LIST ;;
     inspire)          cobcrun INSPIRE ;;
     key:generate)     cmd_key ;;

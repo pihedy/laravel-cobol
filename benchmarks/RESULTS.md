@@ -14,7 +14,7 @@ Both apps run in Docker on the same machine. Each is limited to **1 vCPU and 1 G
 | | Laravel for COBOL | Laravel (PHP) |
 | - | - | - |
 | Stack | GnuCOBOL 3.1, lighttpd, CGI (one process per request), indexed files | PHP 8.3, Apache mod_php, opcache, SQLite |
-| Lines of code for `/users/{id}` | 188 (USER-CONTROLLER.cbl) | 1 (routes/web.php) |
+| Lines of code for `/users/{id}` | 199 (USER-CONTROLLER.cbl) | 1 (routes/web.php) |
 
 Laravel is a stock `laravel/laravel` install in production mode: opcache on, config, routes and views cached, no dev dependencies, out-of-the-box SQLite and database sessions. See `benchmarks/laravel/`.
 

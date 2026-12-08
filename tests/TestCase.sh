@@ -23,6 +23,10 @@ _request() {  # _request METHOD URI [BODY] [RACF-USER]
     RESPONSE_STATUS="$(printf '%s\n' "$RESPONSE_HEADERS" | sed -n 's/^Status: \([0-9]*\).*/\1/p')"
 }
 
+cobtisan() {  # cobtisan queue:work -> the output lands in RESPONSE_BODY
+    RESPONSE_BODY="$(bash ./cobtisan "$@" 2>&1 | sed 's/\x1b\[[0-9;]*m//g')"
+}
+
 get()  { _request GET "$1" "" "${2:-}"; }
 post() { _request POST "$1" "$2"; }
 
@@ -65,6 +69,14 @@ assert_dont_see() {
 
 assert_header() {
     printf '%s' "$RESPONSE_HEADERS" | grep -qF -- "$1" || _fail "Expected header [$1]."
+}
+
+assert_queued() {  # assert_queued JOBNAME
+    grep -qs "^//$1 JOB" "$QUEUE_DIRECTORY"/*.jcl || _fail "Expected job [$1] on the queue."
+}
+
+assert_queue_empty() {
+    ls "$QUEUE_DIRECTORY"/*.jcl >/dev/null 2>&1 && _fail "Expected the queue to be empty." || true
 }
 
 test_summary() {

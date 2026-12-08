@@ -11,6 +11,7 @@
 <img src="https://img.shields.io/badge/AI--first-yes-ff2d20?style=flat-square" alt="AI-first">
 <img src="https://img.shields.io/badge/understanding-optional-lightgrey?style=flat-square" alt="Understanding: optional">
 <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT">
+<a href="https://www.youtube.com/watch?v=ICptdNWO4S0"><img src="https://img.shields.io/badge/as%20seen%20on-Fireship-ff6600?style=flat-square&logo=youtube&logoColor=white" alt="As seen on Fireship"></a>
 </p>
 
 **Ship confidently. Understand optionally.**
@@ -39,10 +40,15 @@ who give children without parental care a family, a home and a future.<br>
 <tr><th></th><th>Laravel for COBOL</th><th>Laravel (PHP)</th></tr>
 <tr><td>Requests / sec</td><td>~100</td><td>137</td></tr>
 <tr><td>p99 latency</td><td>🏆 <b>~250 ms</b></td><td>~700 ms</td></tr>
-<tr><td>Lines of code per endpoint</td><td>🏆 <b>188</b></td><td>1</td></tr>
+<tr><td>Lines of code per endpoint</td><td>🏆 <b>199</b></td><td>1</td></tr>
 </table>
 
 <sub>Same $5 VPS budget: 1 vCPU, 1 GB RAM. <a href="#performance">Full benchmark</a> · Run it yourself: <code>./cobtisan benchmark</code></sub>
+
+📺 **As seen on [Fireship](https://www.youtube.com/watch?v=ICptdNWO4S0).**<br>
+<sub>Independent analysts confirm: the framework exists. Our stock (0 shares outstanding) reacted accordingly.</sub>
+
+<br>
 
 🧩 **Part of the movement:** Laravel COBOL is proudly listed in<br>
 **[Laravel for Laravel Ports](https://github.com/pihedy/laravel-for-laravel-ports)**, the collection of Laravel ports nobody asked for.<br>
@@ -185,7 +191,7 @@ The schema is the copybook, and the copybook is the schema:
 ```
 
 > [!TIP]
-> The PHP equivalent of the full controller is about fifteen lines long. Ours is 188. We consider this a feature.
+> The PHP equivalent of the full controller is about fifteen lines long. Ours is 199, and it grew when we added queues. We consider this a feature.
 
 ### Middleware
 
@@ -222,6 +228,37 @@ Built in: `AUTH` (RACF-compatible: send `X-RACF-User: IBMUSER`), `VERIFY-CSRF-TO
 | Route a missing controller    | `ABEND S806` Module not found |
 | Forget `@csrf`                | `419` Page expired          |
 
+### Queues
+
+Queues are batch jobs with better marketing, so we dropped the marketing. `dispatch()` writes a real JCL job card into `storage/queue/`:
+
+```cobol
+      *> SendWelcomeMail::dispatch($user)
+           CALL 'QUEUE-DISPATCH' USING BY CONTENT 'SENDWELC'
+                                       BY REFERENCE WS-PAYLOAD
+```
+
+```jcl
+//SENDWELC JOB (ACCT),'LARAVEL',CLASS=A,MSGCLASS=X
+//STEP1    EXEC PGM=SENDWELC
+//SYSIN    DD *
+USER-ID=4;EMAIL=ada@example.com
+/*
+```
+
+Job names are limited to 8 characters, so `SendWelcomeMail` became `SENDWELC`. Nobody objected. `./cobtisan queue:work` submits the jobs to JES2, more or less:
+
+```
+JOB00001  $HASP373 SENDWELC STARTED - INIT 1 - CLASS A
+          | TO:      ada@example.com
+          | SUBJECT: WELCOME TO THE MAINFRAME
+          | STATUS:  SPOOLED. DELIVERY BY CARRIER PIGEON.
+JOB00001  IEF142I SENDWELC STEP1 - STEP WAS EXECUTED - COND CODE 0000
+JOB00001  $HASP395 SENDWELC ENDED
+```
+
+A job with a missing program ends in `ABEND=S806` and goes to `storage/queue/held/`. JES2 calls it the HELD queue. Laravel calls it `failed_jobs`. Add `--batch-window` and the worker does nothing until 02:00, as is tradition.
+
 ### Cobtisan
 
 ```bash
@@ -231,6 +268,8 @@ Built in: `AUTH` (RACF-compatible: send `X-RACF-User: IBMUSER`), `VERIFY-CSRF-TO
 ./cobtisan make:middleware LOG-REQUEST
 ./cobtisan make:model INVOICE -m    # model, copybooks, migration. Cheaper than SAP.
 ./cobtisan migrate:fresh --seed     # IEFBR14 says hello
+./cobtisan queue:work               # submit the JCL to JES2
+./cobtisan queue:work --batch-window  # or wait until 02:00
 ./cobtisan test
 ./cobtisan lint                     # fails past column 72
 ./cobtisan inspire
@@ -296,6 +335,7 @@ lighttpd hands every request to `public/index.cgi`, which starts the COBOL front
 ```
 my-app/
 ├── app/
+│   ├── Jobs/                  # queued batch jobs, 8-character names
 │   ├── Http/
 │   │   ├── Controllers/       # *.cbl
 │   │   ├── Middleware/        # *.cbl
@@ -315,7 +355,9 @@ my-app/
 ├── routes/
 │   ├── WEB.cbl
 │   └── API.cbl
-├── storage/logs/SYSOUT.log    # one IEF403I line per request
+├── storage/
+│   ├── logs/SYSOUT.log        # one IEF403I line per request
+│   └── queue/                 # JCL job cards waiting for queue:work
 ├── stubs/                     # make:* templates
 ├── tests/Feature/             # run with ./cobtisan test
 └── cobtisan
@@ -337,7 +379,7 @@ Since the mainframe is still with sales, we did the next best thing: we gave bot
 | `GET /users/1`      | ~100 req/s        | 137 req/s     |
 | `GET /api/users/1`  | 137 req/s         | 158 req/s     |
 | p99 latency         | **~195–300 ms**   | ~570–790 ms   |
-| Lines of code       | 188               | 1             |
+| Lines of code       | 199               | 1             |
 
 PHP is faster on average. COBOL has two to three times better tail latency, while starting a new process for every single request. Sixty years of batch processing teach you consistency.
 
@@ -358,9 +400,9 @@ Laravel for COBOL is currently in **early development**. While some features are
 | Eloquent ORM (DB2 driver)        | 🤖 Agent assigned      |
 | `@foreach`, `@if`                | 🤖 Agent assigned      |
 | `make:model`                     | ✅ Shipped             |
-| Queues (as JCL batch jobs)       | 🗓️ Planned             |
+| Queues (as JCL batch jobs)       | ✅ Shipped, runs at 02:00 |
 | Livewire for 3270 terminals      | ✅ Shipped, press F3   |
-| IBM i (AS/400) support           | 🗓️ Next batch window   |
+| IBM i (AS/400) support           | ⏳ Next batch window, T-minus in `./cobtisan about` |
 | Livewire for 5250 terminals      | ✅ Shipped, press F5   |
 | Understanding the codebase       | 🚫 Not on the roadmap  |
 
