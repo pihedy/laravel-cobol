@@ -10,6 +10,7 @@
 <img src="https://img.shields.io/badge/mainframe-ready-success?style=flat-square" alt="Mainframe ready">
 <img src="https://img.shields.io/badge/AI--first-yes-ff2d20?style=flat-square" alt="AI-first">
 <img src="https://img.shields.io/badge/understanding-optional-lightgrey?style=flat-square" alt="Understanding: optional">
+<img src="https://img.shields.io/badge/LTS-until%202085-0a3d91?style=flat-square" alt="LTS until 2085">
 <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT">
 <a href="https://www.youtube.com/watch?v=ICptdNWO4S0"><img src="https://img.shields.io/badge/as%20seen%20on-Fireship-ff6600?style=flat-square&logo=youtube&logoColor=white" alt="As seen on Fireship"></a>
 </p>
@@ -405,6 +406,10 @@ Laravel for COBOL is currently in **early development**. While some features are
 | IBM i (AS/400) support           | ⏳ Next batch window, T-minus in `./cobtisan about` |
 | Livewire for 5250 terminals      | ✅ Shipped, press F5   |
 | Understanding the codebase       | 🚫 Not on the roadmap  |
+
+### Support policy
+
+Every release is a **Long Term Support** release, supported until **2085**. Laravel gives you two years of security fixes. COBOL gives you your grandchildren's career. We picked 2085 because it seemed conservative.
 
 ## Agentic development
 
