@@ -57,6 +57,10 @@
   .hero p { color: #3a3a35; max-width: 36em; margin: 0 0 1.4rem; }
   .hero p a { text-underline-offset: 3px; }
   .hero .btn { margin-top: 1rem; }
+  .seen-on { display: inline-flex; align-items: center; gap: .55rem; margin: 0 0 1.75rem; padding: .3rem .75rem .3rem .4rem; border: 1px solid var(--line); border-radius: 999px; font: 12px/1.4 var(--mono); color: #3a3a35; text-decoration: none; background: #fff; }
+  .seen-on:hover { border-color: var(--ink); color: var(--ink); }
+  .seen-on .tag { background: #ff6600; color: #fff; padding: .1rem .5rem; border-radius: 999px; font-weight: 600; letter-spacing: .04em; }
+  .seen-on .arrow { color: var(--muted); }
 
   /* The 3270 in the hero */
   .terminal {
@@ -278,6 +282,11 @@
 
 <section class="hero pad" aria-labelledby="hero-title">
   <div>
+    <a class="seen-on" href="https://www.youtube.com/watch?v=ICptdNWO4S0" target="_blank" rel="noopener">
+      <span class="tag">AS SEEN ON FIRESHIP</span>
+      <span>Analysts confirm: the framework exists.</span>
+      <span class="arrow" aria-hidden="true">&rsaquo;</span>
+    </a>
     <h1 id="hero-title">Laravel for COBOL helps you build and batch ambitious applications.</h1>
     <p>Laravel for COBOL operates <a href="#mainframe">Laravel Mainframe</a>, a fully managed platform
     for deploying and scheduling COBOL, COBOL, and, on request, COBOL applications.</p>
@@ -412,7 +421,7 @@
 
     <section id="inside" aria-labelledby="inside-title">
       <p class="lead" id="inside-title">Inside Laravel for COBOL.
-        <span>Real numbers from building it, measured on a $5 VPS by the people who wrote 188 lines per endpoint.</span></p>
+        <span>Real numbers from building it, measured on a $5 VPS by the people who wrote 199 lines per endpoint.</span></p>
       <div class="stats">
         <div>
           <div class="stat-card"><span class="tag">FASTER TEMPLATES</span><span class="stat-art stat-bars" aria-hidden="true"><i class="hatch"></i><i class="hatch"></i></span><span class="big">+25%</span></div>
@@ -425,7 +434,7 @@
           <p class="stat-by">./cobtisan benchmark</p>
         </div>
         <div>
-          <div class="stat-card"><span class="tag">LINES PER ENDPOINT</span><span class="stat-art stat-code" aria-hidden="true"><i style="width:60%"></i><i style="width:85%;margin-left:10%"></i><i style="width:70%;margin-left:10%"></i><i style="width:72%;margin-left:20%"></i><i style="width:55%;margin-left:20%"></i><i style="width:80%;margin-left:10%"></i><i style="width:40%"></i><i style="width:75%;margin-left:10%"></i><i style="width:65%;margin-left:20%"></i><i style="width:50%"></i></span><span class="big">188</span></div>
+          <div class="stat-card"><span class="tag">LINES PER ENDPOINT</span><span class="stat-art stat-code" aria-hidden="true"><i style="width:60%"></i><i style="width:85%;margin-left:10%"></i><i style="width:70%;margin-left:10%"></i><i style="width:72%;margin-left:20%"></i><i style="width:55%;margin-left:20%"></i><i style="width:80%;margin-left:10%"></i><i style="width:40%"></i><i style="width:75%;margin-left:10%"></i><i style="width:65%;margin-left:20%"></i><i style="width:50%"></i></span><span class="big">199</span></div>
           <p class="stat-title">Laravel needs one. We consider this a feature.</p>
           <p class="stat-by">USER-CONTROLLER.cbl</p>
         </div>
