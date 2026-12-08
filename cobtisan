@@ -314,7 +314,7 @@ cmd_about() {
 cmd_list() {
     cat <<EOF
 
-  ${B}Laravel for COBOL${N} ${G}v0.2.0${N}
+  ${B}Laravel for COBOL${N} ${G}v0.3.0${N}
 
   ${Y}Usage:${N}
     ./cobtisan <command> [arguments]
