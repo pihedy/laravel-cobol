@@ -6,3 +6,5 @@
 !/storage/logs/.gitkeep
 /storage/framework/testing/*
 !/storage/framework/testing/.gitkeep
+/storage/queue/*
+!/storage/queue/.gitkeep
