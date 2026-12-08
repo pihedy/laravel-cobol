@@ -18,6 +18,14 @@
 
 🌐 **[pihedy.github.io/laravel-cobol](https://pihedy.github.io/laravel-cobol/)**: the website. Press F5 to refresh.
 
+<br>
+
+<a href="https://sos.hu/paypal/"><img src="https://img.shields.io/badge/Invest-in%20something%20that%20actually%20scales-f53003?style=for-the-badge" alt="Invest in something that actually scales"></a>
+
+💸 **Bajillion-dollar funding round now open.** All investments are redirected to [SOS Children's Villages Hungary](https://sos.hu/paypal/),<br>
+who give children without parental care a family, a home and a future.<br>
+<sub>No equity. No tokens. No mainframes. Just actual social impact. Better long-term returns than COBOL, and COBOL has been running since 1959.</sub>
+
 [About](#about-laravel-for-cobol) ·
 [Why COBOL?](#why-cobol) ·
 [A Taste](#a-taste-of-laravel-for-cobol) ·
