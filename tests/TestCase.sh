@@ -26,6 +26,10 @@ _request() {  # _request METHOD URI [BODY] [RACF-USER]
     _parse "$(curl -s -i -X "$method" "${args[@]}" "$TEST_URL$uri" | tr -d '\r')"
 }
 
+cobtisan() {  # cobtisan queue:work -> the output lands in RESPONSE_BODY
+    RESPONSE_BODY="$(bash ./cobtisan "$@" 2>&1 | sed 's/\x1b\[[0-9;]*m//g')"
+}
+
 get()  { _request GET "$1" "" "${2:-}"; }
 post() { _request POST "$1" "$2"; }
 
@@ -86,6 +90,14 @@ assert_statuses() {  # assert_statuses "200 404": every status line in the strea
     local got
     got="$(printf '%s' "$RESPONSE_RAW" | grep -aoE 'HTTP/1\.1 [0-9]{3}' | cut -d' ' -f2 | tr '\n' ' ')"
     [ "${got% }" = "$1" ] || _fail "Expected statuses [$1], got [${got% }]."
+}
+
+assert_queued() {  # assert_queued JOBNAME
+    grep -qs "^//$1 JOB" "$QUEUE_DIRECTORY"/*.jcl || _fail "Expected job [$1] on the queue."
+}
+
+assert_queue_empty() {
+    ls "$QUEUE_DIRECTORY"/*.jcl >/dev/null 2>&1 && _fail "Expected the queue to be empty." || true
 }
 
 test_summary() {

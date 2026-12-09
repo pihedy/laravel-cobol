@@ -28,6 +28,7 @@
        01  WS-MSG                     PIC X(200).
        01  WS-URL                     PIC X(100).
        01  WS-AT                      PIC 9(3).
+       01  WS-PAYLOAD                 PIC X(200).
 
        LINKAGE SECTION.
        COPY REQUEST.
@@ -178,6 +179,16 @@
            END-IF
 
            MOVE USER-ID TO WS-ID-ED
+
+      *>   SendWelcomeMail::dispatch($user). Runs at 02:00.
+           MOVE SPACES TO WS-PAYLOAD
+           STRING 'USER-ID=' FUNCTION TRIM(WS-ID-ED)
+                  ';EMAIL=' FUNCTION TRIM(USER-EMAIL)
+                  DELIMITED BY SIZE INTO WS-PAYLOAD
+           END-STRING
+           CALL 'QUEUE-DISPATCH' USING BY CONTENT 'SENDWELC'
+                                       BY REFERENCE WS-PAYLOAD
+
            MOVE SPACES TO WS-URL
            STRING '/users/' FUNCTION TRIM(WS-ID-ED)
                   DELIMITED BY SIZE INTO WS-URL
