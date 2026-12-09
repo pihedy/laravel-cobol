@@ -21,7 +21,7 @@ if [ -z "${LARAVEL_COBOL_CONTAINER:-}" ]; then
             bench=(docker compose -f benchmarks/docker-compose.yml)
             status=0
             "${bench[@]}" up --build --attach bench --abort-on-container-exit --exit-code-from bench || status=$?
-            "${bench[@]}" down
+            "${bench[@]}" down -v
             exit $status ;;
         *)
             if [ -n "$(docker compose ps -q --status running app 2>/dev/null)" ]; then
@@ -66,7 +66,7 @@ cmd_build() {
     mkdir -p build
     local newest_cpy
     newest_cpy="$(find framework/copybooks app/Models -name '*.cpy' -printf '%T@\n' | sort -n | tail -1)"
-    local compiled=0 failed=0
+    local compiled=0 failed=0 master_changed=0
     info "Compiling. Please hold for the next available batch window."
     for src in $(sources) public/INDEX.cbl; do
         local pid out
@@ -80,11 +80,15 @@ cmd_build() {
            && [ "$(stat -c %Y "$out")" -ge "${newest_cpy%.*}" ]; then
             continue
         fi
-        local flags=(-m)
-        [ "$src" = public/INDEX.cbl ] && flags=(-x)
+        local flags=(-m -O2)
+        [ "$src" = public/INDEX.cbl ] && flags=(-x -O2)
         if log="$(cobc "${flags[@]}" "${COPYBOOKS[@]}" -o "$out" "$src" 2>&1)"; then
             dots "$src" "${G}DONE${N}"
             compiled=$((compiled + 1))
+            case "$src" in
+                public/INDEX.cbl|*/HTTP-SERVER.cbl|*/LOAD-ENVIRONMENT.cbl)
+                    master_changed=1 ;;
+            esac
         else
             dots "$src" "${R}FAIL${N}"
             printf '%s\n' "$log" | sed 's/^/      /'
@@ -97,9 +101,88 @@ cmd_build() {
     fi
     if [ $compiled -eq 0 ]; then
         printf "  ${D}Nothing to compile. Everything is already legacy.${N}\n\n"
-    else
-        printf "  ${G}IGYSC0000-I %d program(s) compiled. RC=0${N}\n\n" "$compiled"
+        return 0
     fi
+    printf "  ${G}IGYSC0000-I %d program(s) compiled. RC=0${N}\n\n" "$compiled"
+    local pid
+    if pid="$(cobtane_pid)"; then
+        if [ $master_changed -eq 1 ]; then
+            printf "  ${Y}The Cobtane master changed. Restart the server to run it.${N}\n\n"
+        fi
+        kill -HUP "$pid"
+        info "Reloading the Cobtane workers."
+    fi
+}
+
+cobtane_port() { local p; p="$(dotenv OCTANE_PORT)"; printf '%s' "${p:-8000}"; }
+
+# The master's PID: the one serving OCTANE_PORT, or else any running
+# here, since cobtane:start --port may have picked another port. The
+# PID file can outlive its process, and in a new container the number
+# can belong to something else, so the command line has to match too.
+cobtane_pid() {
+    local f pid
+    for f in "storage/framework/cobtane-$(cobtane_port).pid" storage/framework/cobtane-*.pid; do
+        [ -f "$f" ] || continue
+        pid="$(cat "$f")"
+        [ -r "/proc/$pid/cmdline" ] || continue
+        tr '\0' ' ' < "/proc/$pid/cmdline" | grep -q 'build/index' || continue
+        printf '%s' "$pid"
+        return 0
+    done
+    return 1
+}
+
+# Takes Laravel Octane's octane:start options, so its command lines
+# work here too. Options that only make sense for PHP are ignored.
+cmd_cobtane_start() {
+    local opt val
+    while [ $# -gt 0 ]; do
+        opt="${1%%=*}" val="${1#*=}"
+        case "$opt" in
+            --host|--port|--workers|--max-requests|--server|--task-workers|--rpc-host|--rpc-port|--admin-port|--rr-config|--caddyfile|--log-level)
+                if [ "$opt" = "$1" ]; then
+                    val="${2:-}"
+                    [ $# -gt 1 ] && shift
+                fi
+                [ -n "$val" ] || fail "The \"$opt\" option requires a value." ;;
+        esac
+        case "$opt" in
+            --host)         export OCTANE_HOST="$val" ;;
+            --port)         export OCTANE_PORT="$val" ;;
+            --workers)      [ "$val" = auto ] || export COBTANE_WORKERS="$val" ;;
+            --max-requests) export COBTANE_MAX_REQUESTS="$val" ;;
+            --watch|--poll)
+                printf "  ${D}%s: run ./cobtisan build after a change. By hand, as is tradition.${N}\n" "$opt" ;;
+            --server|--task-workers|--rpc-host|--rpc-port|--admin-port|--rr-config|--caddyfile|--log-level|--https|--http-redirect)
+                printf "  ${D}%s does not apply to COBOL. Ignored.${N}\n" "$opt" ;;
+            *) fail "The \"$1\" option does not exist." ;;
+        esac
+        shift
+    done
+    exec ./build/index
+}
+
+cmd_cobtane_status() {
+    local pid port
+    if pid="$(cobtane_pid)"; then
+        port="$(grep -lx "$pid" storage/framework/cobtane-*.pid | head -n 1)"
+        port="${port##*/cobtane-}"
+        info "Cobtane server is running (PID $pid, port ${port%.pid})."
+    else
+        info "Cobtane server is not running."
+        return 1
+    fi
+}
+
+cmd_cobtane_signal() {  # cmd_cobtane_signal HUP|TERM
+    local pid
+    pid="$(cobtane_pid)" || fail "No Cobtane server is running."
+    kill -"$1" "$pid"
+    case "$1" in
+        HUP)  info "Reloading the Cobtane workers." ;;
+        TERM) info "Draining the Cobtane workers." ;;
+    esac
 }
 
 db_dir() { local d; d="$(dotenv DB_DATABASE)"; printf '%s' "${d:-database/data}"; }
@@ -212,8 +295,12 @@ cmd_seed() {
 }
 
 cmd_key() {
-    [ -f .env ] || cp .env.example .env
     local key="cobol:$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n' | tr a-f A-F)"
+    if [ "${1:-}" = "--show" ]; then
+        printf '%s\n' "$key"
+        return 0
+    fi
+    [ -f .env ] || cp .env.example .env
     if grep -q '^APP_KEY=' .env; then
         sed -i "s/^APP_KEY=.*/APP_KEY=$key/" .env
     else
@@ -282,12 +369,26 @@ cmd_lint() {
     info "All lines fit in 72 columns. As nature intended."
 }
 
+# Builds, seeds a test database and runs the feature tests against a
+# real server on its own port, so they cover the HTTP layer too.
 cmd_test() {
+    cmd_build >/dev/null
     export DB_DATABASE=storage/framework/testing
     export QUEUE_DIRECTORY=storage/framework/testing/queue
     rm -rf "$QUEUE_DIRECTORY"
-    cmd_build >/dev/null
+    export OCTANE_PORT="${TEST_PORT:-18000}" COBTANE_WORKERS=2
+    export COBTANE_REQUEST_TIMEOUT=1
     cmd_fresh --seed >/dev/null
+    mkdir -p storage/logs storage/framework
+    ./build/index 2>storage/logs/cobtane-test.log &
+    SERVER_PID=$!
+    trap 'kill -TERM $SERVER_PID 2>/dev/null; wait $SERVER_PID 2>/dev/null' EXIT
+    TEST_URL="http://127.0.0.1:$OCTANE_PORT"
+    for _ in $(seq 1 50); do
+        curl -sf -o /dev/null "$TEST_URL/up" && break
+        kill -0 $SERVER_PID 2>/dev/null || fail "The test server did not start. See storage/logs/cobtane-test.log."
+        sleep 0.1
+    done
     set +e +o pipefail
     source tests/TestCase.sh
     for f in tests/Feature/*.sh; do
@@ -297,12 +398,20 @@ cmd_test() {
 }
 
 cmd_about() {
+    local pid
     echo
     printf "  ${B}Environment${N}\n"
     dots "Application Name" "$(dotenv APP_NAME)"
     dots "Environment" "$(dotenv APP_ENV)"
     dots "Compiler" "$(cobc --version | head -1)"
-    dots "Web Server" "$(lighttpd -v 2>&1 | head -1 | cut -d' ' -f1)"
+    dots "Web Server" "Cobtane (COBOL, epoll, HTTP/1.1)"
+    local workers; workers="$(dotenv COBTANE_WORKERS)"
+    dots "Workers" "${workers:-one per CPU}"
+    if pid="$(cobtane_pid)"; then
+        dots "Server" "${G}RUNNING${N} (PID $pid, port $(cobtane_port))"
+    else
+        dots "Server" "${D}STOPPED${N}"
+    fi
     dots "Database" "$(dotenv DB_CONNECTION) ($(db_dir))"
     dots "Queue" "jes2 ($(queue_dir), $(find "$(queue_dir)" -maxdepth 1 -name '*.jcl' 2>/dev/null | wc -l) job(s) waiting)"
     dots "Mainframe" "Not detected. Pretending."
@@ -320,13 +429,13 @@ cmd_list() {
     ./cobtisan <command> [arguments]
 
   ${Y}Available commands:${N}
-    ${G}serve${N}               Start the development server (Docker, on the host)
+    ${G}serve${N}               Start the server (Docker on the host, Cobtane inside it)
     ${G}down${N}                Stop it
     ${G}about${N}               Display basic information about your application
     ${G}benchmark${N}           Race against Laravel (PHP) on a \$5 VPS budget (on the host)
     ${G}build${N}               Compile all COBOL programs into build/
     ${G}inspire${N}             Display an inspiring quote
-    ${G}key:generate${N}        Set the application key
+    ${G}key:generate${N}        Set the application key [--show]
     ${G}lint${N}                Check that nothing goes past column 72
     ${G}test${N}                Run the feature tests
   ${Y}db${N}
@@ -335,6 +444,11 @@ cmd_list() {
     ${G}make:controller${N}     Create a new controller program
     ${G}make:middleware${N}     Create a new middleware program
     ${G}make:model${N}          Create a new model, record and collection [-m]
+  ${Y}cobtane${N}
+    ${G}cobtane:start${N}       Start the server here [--workers= --max-requests= --host= --port=]
+    ${G}cobtane:reload${N}      Replace the workers, re-reading .env and the modules
+    ${G}cobtane:status${N}      Say whether the server is running
+    ${G}cobtane:stop${N}        Drain the workers and stop the server
   ${Y}migrate${N}
     ${G}migrate${N}             Run the database migrations [--seed]
     ${G}migrate:fresh${N}       Drop all datasets and re-run all migrations [--seed]
@@ -354,14 +468,18 @@ case "${1:-list}" in
     queue:work)       cmd_queue_work "${2:-}" ;;
     route:list)       cobcrun ROUTE-LIST ;;
     inspire)          cobcrun INSPIRE ;;
-    key:generate)     cmd_key ;;
+    key:generate)     cmd_key "${2:-}" ;;
     make:controller)  cmd_make controller "${2:-}" ;;
     make:middleware)  cmd_make middleware "${2:-}" ;;
     make:model)       cmd_make_model "${2:-}" "${3:-}" ;;
     lint)             cmd_lint ;;
     test)             cmd_test ;;
     about)            cmd_about ;;
-    serve)            exec lighttpd -D -f /app/docker/lighttpd.conf ;;
+    serve)            exec ./build/index ;;
+    cobtane:start|octane:start)   shift; cmd_cobtane_start "$@" ;;
+    cobtane:reload|octane:reload) cmd_cobtane_signal HUP ;;
+    cobtane:status|octane:status) cmd_cobtane_status ;;
+    cobtane:stop|octane:stop)     cmd_cobtane_signal TERM ;;
     list|help|-h|--help) cmd_list ;;
     *) fail "Command \"$1\" is not defined. Have you tried turning the mainframe off and on again?" ;;
 esac

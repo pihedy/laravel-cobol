@@ -24,6 +24,9 @@
        PROCEDURE DIVISION USING REQUEST RESPONSE.
       *> PHP has method dispatch. We have EVALUATE.
        DISPATCH.
+      *>   WORKING-STORAGE outlives the request under Cobtane, so the
+      *>   last request's view data is cleared first.
+           MOVE 0 TO VD-COUNT
            EVALUATE REQ-ACTION
                WHEN 'INDEX'   PERFORM INDEX-ACTION
                WHEN 'SHOW'    PERFORM SHOW-ACTION
